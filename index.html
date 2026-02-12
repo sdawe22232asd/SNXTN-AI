@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SNXTN AI</title>
+<style>
+  :root{
+    --bg-side: #151515;
+    --bg-main: #000000;
+    --bg-input: #202020;
+    --text-main: #ffffff;
+    --text-sec: #888888;
+    --border: #333333;
+    --user-msg: #262626;
+    --ai-msg: #000000;
+    --accent: #ffffff;
+    --accent-glow: none;
+    --glass: blur(10px);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;height:100vh;display:flex;
+    font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+    background: var(--bg-main);
+    color:var(--text-main);
+    overflow:hidden;
+  }
+  
+  /* Sidebar */
+  .sidebar{
+    width:260px;
+    background: var(--bg-side);
+    backdrop-filter: none;
+    border-right: 1px solid var(--border);
+    display:flex;flex-direction:column;padding:8px;flex-shrink:0;transition:transform .3s ease-in-out
+  }
+  .new-chat{
+    display:flex;align-items:center;gap:12px;padding:12px;
+    border:1px solid var(--border);
+    border-radius:6px;cursor:pointer;transition:0.3s;
+    color:var(--text-main);
+    font-size:14px;
+    background: #202020;
+    text-align:left;margin-bottom:10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    font-weight: 500;
+  }
+  .new-chat:hover{
+    background: #2a2a2a;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+    border-color: #555;
+    transform: translateY(-1px);
+  }
+  .nav-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  .nav-item{
+    padding:12px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:14px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    transition:0.3s;
+    
+    border:1px solid transparent;
+    color: var(--text-sec);
+    background: transparent;
+    box-shadow: none;
+    font-weight: 500;
+  }
+  .nav-item:hover{
+    background: #2a2a2a;
+    box-shadow: none;
+    border-color: transparent;
+    transform: none;
+    color: var(--text-main);
+  }
+  .user-menu{border-top:1px solid var(--border);padding-top:8px;margin-top:8px}
+
+  /* Main */
+  .main{flex:1;display:flex;flex-direction:column;position:relative;height:100%}
+  .chat-area{flex:1;overflow-y:auto;scroll-behavior:smooth;padding-bottom:120px}
+  
+  .empty-state{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+  .logo-lg{
+    font-weight:800;font-size:48px;margin-bottom:40px;
+    background: linear-gradient(135deg, #fff 0%, #888 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: none;
+    letter-spacing: 2px;
+  }
+  
+  .cols{display:flex;gap:16px;max-width:720px;width:100%}
+  .col{flex:1;display:flex;flex-direction:column;gap:12px;align-items:center}
+  .col-title{font-size:18px;margin-bottom:10px;display:flex;flex-direction:column;align-items:center;gap:6px; color: #fff;}
+  
+  .ex-btn{
+    background:#202020;
+    border: 1px solid var(--border);
+    padding:12px;border-radius:6px;font-size:14px;cursor:pointer;width:100%;transition:0.2s;
+    color: var(--text-sec);
+  }
+  .ex-btn:hover{
+    background:#2a2a2a;
+    border-color: #555;
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  }
+  
+  /* Messages */
+  .msg-row{display:flex;padding:24px 0;border-bottom:1px solid #1a1a1a}
+  .msg-row.assistant{background: #0a0a0a; border-left: 2px solid #333;}
+  .msg-content{max-width:768px;margin:0 auto;display:flex;gap:20px;width:100%;padding:0 20px;line-height:1.6}
+  
+  .avatar{
+    width:30px;height:30px;border-radius:4px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:14px;flex-shrink:0;
+    box-shadow: none;
+  }
+  .avatar.user{background:#444; color: #fff; box-shadow: none;}
+  .avatar.assistant{background:#fff; color: #000; box-shadow: none;}
+  
+  .markdown{flex:1;overflow-wrap:break-word}
+  
+  /* Input */
+  .input-area{
+    position:absolute;bottom:0;left:0;right:0;
+    background: linear-gradient(180deg,rgba(0,0,0,0), #000 40%);
+    padding:24px 0 12px;
+    backdrop-filter: blur(2px);
+  }
+  .input-box{max-width:768px;margin:0 auto;position:relative;width:90%}
+  .textarea{
+    width:100%;
+    background:#202020;
+    border:1px solid #333;
+    border-radius:12px;
+    color:#fff;
+    padding:14px 48px 14px 16px;
+    font-family:inherit;font-size:16px;resize:none;
+    box-shadow:0 2px 10px rgba(0,0,0,0.2);
+    outline:none;max-height:200px;overflow-y:hidden;
+    backdrop-filter: none;
+    transition: 0.3s;
+  }
+  .textarea:focus{
+    border-color:#666;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    background: #2a2a2a;
+  }
+  .send-btn{
+    position:absolute;right:12px;bottom:12px;background:transparent;border:none;color:#666;
+    cursor:pointer;padding:4px;border-radius:4px;transition:0.2s;
+  }
+  .send-btn:hover{background:#333;color:#fff; box-shadow: none;}
+  
+  .disclaimer{text-align:center;font-size:12px;color:#555;margin-top:8px;padding-bottom:8px}
+
+  /* Auth Modal */
+  .auth-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);backdrop-filter:blur(5px);z-index:9999;display:flex;align-items:center;justify-content:center}
+  .auth-box{width:320px;text-align:center; background: #151515; padding: 30px; border: 1px solid #333; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);}
+  .auth-logo{font-size:32px;font-weight:700;margin-bottom:24px;color:#fff; text-shadow: none;}
+  .auth-input{
+    width:100%;padding:14px;margin-bottom:12px;
+    background:#202020;border:1px solid #333;
+    border-radius:4px;font-size:14px; color: #fff;
+  }
+  .auth-input:focus{outline:none; border-color: #666; box-shadow: 0 0 0 2px rgba(255,255,255,0.1);}
+  .auth-btn{
+    width:100%;padding:12px;background:#fff;color:#000;
+    border:none;border-radius:4px;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:16px;
+    box-shadow: none; transition: 0.3s;
+  }
+  .auth-btn:hover{background:#ccc; box-shadow: 0 4px 10px rgba(255,255,255,0.1);}
+  .auth-link{color:#fff;cursor:pointer;font-size:14px;text-decoration:underline}
+  .auth-error{color:#ff5555;font-size:14px;margin-bottom:12px;min-height:20px; text-shadow: none;}
+
+  /* Server Modal */
+  .server-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);backdrop-filter:blur(5px);z-index:9998;display:flex;align-items:center;justify-content:center}
+  .server-box{width:400px;background:#111;padding:20px;border-radius:10px;border:1px solid var(--border);box-shadow:var(--accent-glow);color:var(--text-main)}
+  .server-title{font-size:20px;font-weight:700;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center; color: var(--accent);}
+  .server-close{cursor:pointer;font-size:24px;line-height:1; color: #fff;}
+  .server-label{font-size:12px;margin-bottom:6px;display:block;color:var(--text-sec)}
+  .server-input{width:100%;padding:10px;margin-bottom:16px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:4px;color:#fff;font-family:inherit}
+  .server-input:focus{outline:none; border-color: var(--accent);}
+  .btn-save{background:var(--accent);color:#000;border:none;padding:8px 16px;border-radius:4px;cursor:pointer;font-weight:bold;box-shadow:var(--accent-glow)}
+  .btn-save:hover{background:#fff;}
+
+  /* Utils */
+  .hidden{display:none!important}
+  @media(max-width:768px){.sidebar{position:fixed;transform:translateX(-100%);z-index:100;height:100%}.sidebar.open{transform:translateX(0)}.menu-btn{display:block!important}}
+  .menu-btn{display:none;position:absolute;top:12px;left:12px;z-index:50;background:transparent;border:none;color:var(--accent);cursor:pointer; filter: drop-shadow(0 0 5px rgba(0,243,255,0.5));}
+  
+  .top-right-logo {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 60px; /* Adjust size as needed */
+    height: auto;
+    z-index: 1000;
+    filter: drop-shadow(0 0 10px rgba(0, 243, 255, 0.3));
+  }
+  </style>
+</head>
+<body>
+<!-- Auth Screen -->
+<div id="authScreen" class="auth-overlay hidden">
+  <div class="auth-box">
+    <div class="auth-logo">SNXTN</div>
+    <div id="authError" class="auth-error"></div>
+    <div id="loginForm">
+      <input type="text" id="lUser" class="auth-input" placeholder="Endereço de email">
+      <input type="password" id="lPass" class="auth-input" placeholder="Senha">
+      <button class="auth-btn" onclick="doLogin()">Entrar</button>
+      <div>Não tem conta? <span class="auth-link" onclick="toggleAuth('signup')">Cadastrar</span></div>
+    </div>
+    <div id="signupForm" class="hidden">
+      <input type="text" id="sName" class="auth-input" placeholder="Nome de exibição" required>
+      <input type="text" id="sUser" class="auth-input" placeholder="Endereço de email" required>
+      <input type="password" id="sPass" class="auth-input" placeholder="Senha" required>
+      <input type="password" id="sPassConfirm" class="auth-input" placeholder="Confirmar senha" required>
+      <button class="auth-btn" onclick="doSignup()">Cadastrar</button>
+      <div>Já tem conta? <span class="auth-link" onclick="toggleAuth('login')">Entrar</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Server Modal -->
+<div id="serverModal" class="server-overlay hidden">
+  <div class="server-box">
+    <div class="server-title">
+      Configuração API (ChatGPT)
+      <span class="server-close" onclick="toggleServer()">×</span>
+    </div>
+    <label class="server-label">API Endpoint (Padrão: OpenAI)</label>
+    <input id="cfgEndpoint" class="server-input" placeholder="https://api.openai.com/v1/chat/completions">
+    
+    <label class="server-label">Nome do Modelo</label>
+    <input id="cfgModel" class="server-input" placeholder="gpt-3.5-turbo, gpt-4...">
+    
+    <label class="server-label">API Key (Obrigatório para OpenAI)</label>
+    <input id="cfgKey" class="server-input" type="password" placeholder="sk-...">
+    
+    <div class="server-actions">
+      <button class="btn-save" onclick="saveServer()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- App Screen -->
+<div id="appScreen" class="" style="display:flex;width:100%;height:100%">
+  <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+  <div class="sidebar" id="sidebar">
+    <button class="new-chat" onclick="resetChat()">+ Novo Chat</button>
+    <div class="nav-list">
+        <div id="chatHistoryList" style="margin-top:10px; padding-top:10px; display:flex; flex-direction:column; gap:4px;"></div>
+      </div>
+      <div class="user-menu">
+        <div class="nav-item" style="cursor:pointer" onclick="logout()">
+          <div class="avatar user" style="width:20px;height:20px;font-size:10px">U</div>
+          <span id="currentUser">User</span>
+          <span style="font-size:12px; margin-left:auto; opacity:0.7">🚪</span>
+        </div>
+      </div>
+  </div>
+  <div class="main">
+    <svg class="top-right-logo" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Shield Base -->
+      <path d="M50 5 L90 20 V50 C90 75 75 90 50 100 C25 90 10 75 10 50 V20 L50 5Z" fill="rgba(50, 50, 50, 0.5)" stroke="#fff" stroke-width="2"/>
+      
+      <!-- Crossed Swords -->
+      <path d="M25 25 L75 75" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+      <path d="M75 25 L25 75" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+      
+      <!-- Sword Handles -->
+      <path d="M20 20 L30 30 M70 70 L80 80" stroke="#fff" stroke-width="2"/>
+      <path d="M80 20 L70 30 M30 70 L20 80" stroke="#fff" stroke-width="2"/>
+      
+      <!-- Central Star/Impact -->
+      <circle cx="50" cy="50" r="8" fill="#fff" />
+    </svg>
+    <div class="chat-area" id="chatArea"></div>
+    <div class="input-area">
+      <div class="input-box">
+        <textarea id="prompt" class="textarea" rows="1" placeholder="Envie uma mensagem..."></textarea>
+        <button id="sendBtn" class="send-btn">
+          <svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" height="16" width="16"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        </button>
+      </div>
+      <div class="disclaimer">SNXTN pode gerar informações incorretas sobre pessoas, lugares ou fatos.</div>
+      <div style="text-align:center; font-size:12px; color:var(--text-sec); padding-bottom:10px;">👨‍💻 DEV LEONARDO</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CFGKEY="ia_config"
+const USERSKEY="ia_users"
+const SESSKEY="ia_session"
+const CHATSKEY="ia_chats" // New key for chat history
+let history=[]
+let currentChatId=null // To track current active chat
+let currentUser=null
+let currentDisplayName="User"
+
+// Elements
+const authScreen=document.getElementById("authScreen")
+const appScreen=document.getElementById("appScreen")
+const loginForm=document.getElementById("loginForm")
+const signupForm=document.getElementById("signupForm")
+const authError=document.getElementById("authError")
+const chatArea=document.getElementById("chatArea")
+const promptEl=document.getElementById("prompt")
+const sendBtn=document.getElementById("sendBtn")
+const serverModal=document.getElementById("serverModal")
+
+const chatHistoryList=document.getElementById("chatHistoryList")
+
+// --- Server Config ---
+function toggleServer(){
+  serverModal.classList.toggle("hidden")
+  if(!serverModal.classList.contains("hidden")){
+    const cfg=JSON.parse(localStorage.getItem(CFGKEY)||"{}")
+    document.getElementById("cfgEndpoint").value=cfg.endpoint||""
+    document.getElementById("cfgModel").value=cfg.model||""
+    document.getElementById("cfgKey").value=cfg.apiKey||""
+  }
+}
+
+function saveServer(){
+  const ep=document.getElementById("cfgEndpoint").value.trim()
+  const md=document.getElementById("cfgModel").value.trim()
+  const k=document.getElementById("cfgKey").value.trim()
+  
+  const cfg={endpoint:ep,model:md,apiKey:k}
+  localStorage.setItem(CFGKEY,JSON.stringify(cfg))
+  toggleServer()
+  alert("Configurações salvas!")
+}
+
+// --- Auth Logic ---
+function toggleAuth(mode){
+  authError.textContent=""
+  if(mode==='signup'){
+    loginForm.classList.add("hidden")
+    signupForm.classList.remove("hidden")
+  }else{
+    signupForm.classList.add("hidden")
+    loginForm.classList.remove("hidden")
+  }
+}
+
+function getUsers(){
+  return JSON.parse(localStorage.getItem(USERSKEY)||"[]")
+}
+
+function doSignup(){
+  const name=document.getElementById("sName").value.trim()
+  const u=document.getElementById("sUser").value.trim()
+  const p=document.getElementById("sPass").value.trim()
+  const pConfirm=document.getElementById("sPassConfirm").value.trim()
+  
+  if(!name||!u||!p||!pConfirm){authError.textContent="Por favor, preencha todos os campos";return}
+  if(p!==pConfirm){authError.textContent="As senhas não coincidem";return}
+  
+  const users=getUsers()
+  if(users.find(x=>x.user===u)){authError.textContent="Usuário já existe";return}
+  users.push({user:u,pass:p,name:name})
+  localStorage.setItem(USERSKEY,JSON.stringify(users))
+  // Auto login
+  loginSuccess(u)
+}
+
+function doLogin(){
+  const u=document.getElementById("lUser").value.trim()
+  const p=document.getElementById("lPass").value.trim()
+  const users=getUsers()
+  const found=users.find(x=>x.user===u&&x.pass===p)
+  if(found){
+    loginSuccess(u)
+  }else{
+    // Backdoor for demo if requested previously or just strict
+    authError.textContent="Credenciais inválidas"
+  }
+}
+
+function loginSuccess(u){
+  currentUser=u
+  localStorage.setItem(SESSKEY,u)
+  
+  // Find user to get display name
+  const users = getUsers()
+  const userObj = users.find(x => x.user === u)
+  const displayName = userObj && userObj.name ? userObj.name : u
+  
+  currentDisplayName = displayName
+  document.getElementById("currentUser").textContent=displayName
+  authScreen.classList.add("hidden")
+  appScreen.classList.remove("hidden")
+  appScreen.style.display="flex" // force flex restore
+  renderChatList() // Load chats on login
+  if(currentChatId) {
+     loadChat(currentChatId)
+  } else {
+     renderChat()
+  }
+}
+
+function logout(){
+  localStorage.removeItem(SESSKEY)
+  window.location.reload()
+}
+
+function checkSession(){
+  const s=localStorage.getItem(SESSKEY)
+  if(s){
+    loginSuccess(s)
+  } else {
+    // If no session, show App Screen directly (Guest Mode)
+    // But currentUser remains null, so send() will trigger auth
+    authScreen.classList.add("hidden")
+    appScreen.classList.remove("hidden")
+    renderChat()
+  }
+}
+
+// --- Chat Logic ---
+function resetChat(){
+  currentChatId=null
+  history=[]
+  renderChat()
+  // Optional: clear active state in sidebar
+  document.querySelectorAll('.nav-item.chat-item').forEach(el => el.style.borderColor = 'rgba(188, 19, 254, 0.2)')
+}
+
+function getChats(){
+  if(!currentUser) return []
+  const allChats = JSON.parse(localStorage.getItem(CHATSKEY)||"{}")
+  return allChats[currentUser] || []
+}
+
+function saveChats(chats){
+  if(!currentUser) return
+  const allChats = JSON.parse(localStorage.getItem(CHATSKEY)||"{}")
+  allChats[currentUser] = chats
+  localStorage.setItem(CHATSKEY, JSON.stringify(allChats))
+  renderChatList()
+}
+
+function loadChat(id){
+  const chats = getChats()
+  const chat = chats.find(c => c.id === id)
+  if(chat){
+    currentChatId = id
+    history = chat.messages
+    renderChat()
+    
+    // Highlight active chat
+    renderChatList() // Re-render to update active state
+  }
+}
+
+function deleteChat(id, event){
+  event.stopPropagation()
+  if(!confirm("Excluir esta conversa?")) return
+  
+  let chats = getChats()
+  chats = chats.filter(c => c.id !== id)
+  saveChats(chats)
+  
+  if(currentChatId === id){
+    resetChat()
+  }
+}
+
+function renderChatList(){
+  chatHistoryList.innerHTML = ""
+  const chats = getChats()
+  
+  // Sort by date (newest first)
+  chats.sort((a,b) => b.timestamp - a.timestamp)
+  
+  chats.forEach(chat => {
+    const item = document.createElement("div")
+    item.className = "nav-item chat-item"
+    // Apply active style if this is the current chat
+    if(chat.id === currentChatId){
+      item.style.borderColor = "var(--accent)"
+      item.style.background = "rgba(188, 19, 254, 0.15)"
+    }
+    
+    item.innerHTML = `
+      <div style="flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;" onclick="loadChat('${chat.id}')">
+        ${chat.title}
+      </div>
+      <div onclick="deleteChat('${chat.id}', event)" style="opacity:0.5; hover:opacity:1; font-size:16px;">×</div>
+    `
+    chatHistoryList.appendChild(item)
+  })
+}
+
+function renderChat(){
+  chatArea.innerHTML=""
+  if(history.length===0){
+    chatArea.innerHTML=`<div class="empty-state"><div class="logo-lg">SNXTN</div><div class="cols"><div class="col"><div class="col-title">Exemplos</div><div class="ex-btn" onclick="usePrompt('Explique computação quântica em termos simples')">"Explique computação quântica em termos simples" →</div></div></div></div>`
+    return
+  }
+  for(const m of history){
+    const row=document.createElement("div")
+    row.className="msg-row "+m.role
+    const content=m.content.replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    const userInitial = currentDisplayName ? currentDisplayName.charAt(0).toUpperCase() : 'U'
+    row.innerHTML=`<div class="msg-content"><div class="avatar ${m.role}">${m.role==='user'?userInitial:'<svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" height="20" width="20"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg>'}</div><div class="markdown">${content}</div></div>`
+    chatArea.appendChild(row)
+  }
+  chatArea.scrollTop=chatArea.scrollHeight
+}
+
+function usePrompt(txt){promptEl.value=txt;promptEl.focus()}
+
+async function send(){
+  const txt=promptEl.value.trim()
+  if(!txt)return
+  
+  // Auth Check: Require login to send message
+  if(!currentUser){
+    authScreen.classList.remove("hidden")
+    return
+  }
+
+  // Use saved config if any, else default to OpenAI (Requested by User)
+  // Pre-configured with User's API Key
+   const defaultCfg = {
+     endpoint: "https://api.openai.com/v1/chat/completions",
+     apiKey: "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"
+   }
+   const savedCfg = JSON.parse(localStorage.getItem(CFGKEY)||"{}")
+   
+   // FORCE the use of the hardcoded key if the saved one is missing or different
+   // This ensures the user's key is always used regardless of previous settings
+   if(!savedCfg.apiKey || savedCfg.apiKey !== defaultCfg.apiKey) {
+       savedCfg.apiKey = defaultCfg.apiKey;
+       // Optional: Update local storage to reflect the correct key
+       localStorage.setItem(CFGKEY, JSON.stringify({...savedCfg, apiKey: defaultCfg.apiKey}));
+   }
+
+   const cfg = {...defaultCfg, ...savedCfg}
+   
+   let url=cfg.endpoint
+  
+  // URL Normalization
+  if(!url.startsWith("http")){
+     url="https://"+url
+  }
+
+  // Render User Message
+  history.push({role:"user",content:txt})
+  
+  // Save Chat Logic
+  if(!currentChatId){
+    currentChatId = Date.now().toString()
+    const chats = getChats()
+    // Generate title from first message (first 30 chars)
+    const title = txt.length > 30 ? txt.substring(0,30)+"..." : txt
+    chats.push({id: currentChatId, title: title, messages: history, timestamp: Date.now()})
+    saveChats(chats)
+  } else {
+    // Update existing chat
+    const chats = getChats()
+    const chatIndex = chats.findIndex(c => c.id === currentChatId)
+    if(chatIndex !== -1){
+      chats[chatIndex].messages = history
+      chats[chatIndex].timestamp = Date.now() // Update timestamp to move to top
+      saveChats(chats)
+    }
+  }
+
+  renderChat()
+  promptEl.value=""
+  promptEl.style.height="auto"
+
+  const loadingId=Date.now()
+  history.push({role:"assistant",content:"...",id:loadingId})
+  renderChat()
+
+  try{
+    const m=cfg.model||"gpt-3.5-turbo"
+    const headers={"Content-Type":"application/json"}
+    if(cfg.apiKey) headers["Authorization"]="Bearer "+cfg.apiKey
+    
+    // System Prompt to behave like ChatGPT
+    const systemMsg = {role: "system", content: "Você é SNXTN, uma inteligência artificial avançada baseada no ChatGPT. Responda sempre em Português do Brasil (PT-BR). Seja útil, direto e amigável."}
+    const apiMsgs=[systemMsg, ...history.filter(x=>!x.id).map(x=>({role:x.role,content:x.content}))]
+    
+    const body={model:m,messages:apiMsgs,stream:false}
+    
+    let res;
+    try {
+       res=await fetch(url,{method:"POST",headers,body:JSON.stringify(body)})
+    } catch(e) {
+       // If direct connection fails (CORS), try via Proxy
+       const proxyUrl = "https://corsproxy.io/?" + encodeURIComponent(url)
+       res=await fetch(proxyUrl,{method:"POST",headers,body:JSON.stringify(body)})
+    }
+    
+    if(!res.ok){
+       if(res.status === 401) {
+          throw new Error("Unauthorized: Missing or Invalid API Key")
+       }
+       if(res.status === 403) {
+          throw new Error("Forbidden: Account Error (Billing/Country)")
+       }
+       if(res.status === 429) {
+          throw new Error("Quota Exceeded: No Credits Left")
+       }
+       throw new Error(`Server Error: ${res.status} ${res.statusText}`)
+    }
+
+    const data=await res.json().catch(()=>({error:"Invalid JSON"}))
+    
+    let out=""
+    if(data.choices&&data.choices[0]&&data.choices[0].message){
+      out=data.choices[0].message.content
+    } else {
+      out="Error: "+JSON.stringify(data,null,2)
+    }
+    
+    const idx=history.findIndex(x=>x.id===loadingId)
+    if(idx!==-1) {
+       history[idx]={role:"assistant",content:out}
+       
+       // Save updated history (with assistant response)
+       if(currentChatId){
+         const chats = getChats()
+         const chatIndex = chats.findIndex(c => c.id === currentChatId)
+         if(chatIndex !== -1){
+           chats[chatIndex].messages = history
+           saveChats(chats)
+         }
+       }
+    }
+    renderChat()
+  }catch(e){
+    const idx=history.findIndex(x=>x.id===loadingId)
+    let msg = "**Erro de Conexão com ChatGPT**\n\n"
+    if(e.message.includes("Unauthorized") || e.message.includes("401")){
+        msg += "Sua API Key foi rejeitada. Verifique se ela está correta no menu de configurações."
+    } else if(e.message.includes("Forbidden") || e.message.includes("403") || e.message.includes("Quota") || e.message.includes("429")) {
+        msg += "**ALERTA DE PAGAMENTO OPENAI**\n\n"
+        msg += "Sua API Key está correta, mas a OpenAI bloqueou o acesso.\n"
+        msg += "Motivo: **Falta de Créditos (Saldo Zerado)**.\n\n"
+        msg += "A OpenAI não aceita mais contas gratuitas na API. Você precisa colocar pelo menos $5 dólares em `platform.openai.com/billing`.\n\n"
+        msg += "💡 *Dica: Se você acabou de criar a conta, verifique se confirmou o número de telefone.*"
+    } else {
+        msg += "Erro Técnico: " + e.message + "\n\nTente recarregar a página."
+    }
+    if(idx!==-1) history[idx]={role:"assistant",content:msg}
+    renderChat()
+  }
+}
+
+promptEl.addEventListener("keydown",(e)=>{
+  if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}
+  promptEl.style.height="auto"
+  promptEl.style.height=promptEl.scrollHeight+"px"
+})
+sendBtn.addEventListener("click",send)
+
+function toggleSidebar(){document.getElementById("sidebar").classList.toggle("open")}
+
+checkSession()
+</script>
+</body>
+</html>
